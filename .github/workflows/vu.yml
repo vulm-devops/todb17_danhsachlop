@@ -1,0 +1,42 @@
+name: civu
+
+on:
+  push:
+    branches: [ "civu" ]
+
+  workflow_dispatch:
+
+jobs:
+  vu_build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: vu remote exec ssh
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_SECRET_KEY }}" >  ~/.ssh/id_rsa
+          
+          chmod 600 ~/.ssh/id_rsa
+          
+          ssh -o StrictHostKeyChecking=no -i ~/.ssh/id_rsa vu@34.143.236.100 sh -c "
+            set -x  # print the executed  
+          
+            echo '--- git clone code ve neu chua clone'
+            mkdir -p ~/_/civu
+          
+            if [ ! -d ~/_/civu/todb17_danhsachlop/.git ]; then
+              cd      ~/_/civu ; git clone git@github.com:vulm-devops/todb17_danhsachlop.git  
+            else
+              echo 'Repo da ton tai, bo qua git clone'
+            fi
+
+            echo
+            echo '--- git pull code ve de lay moi nhat'
+            cd ~/_/civu/todb17_danhsachlop 
+            git checkout civu ; git fetch origin ; git reset --hard origin/civu
+
+            echo
+            echo '--- chay composeup'
+            cd ~/_/civu/todb17_danhsachlop 
+            webapp_port=8008 NAME='Chao mung den TODB17' ./composeup.sh
+          "
